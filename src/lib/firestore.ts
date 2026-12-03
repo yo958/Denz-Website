@@ -1,4 +1,4 @@
-import { doc, getDoc, onSnapshot, setDoc, collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from './firebase';
 
 const DATE_TAG = '__d';
@@ -50,7 +50,8 @@ export function watchSlice<T>(
 
 /** Write a website order to the website-orders collection. */
 export async function submitWebOrder(order: Record<string, unknown>): Promise<string> {
-  const id = `wo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  // Unguessable id: /order/[id] is readable by anyone holding it (Firestore `get` rule).
+  const id = `wo_${crypto.randomUUID()}`;
   const ref = doc(collection(db, 'website-orders'), id);
   // Firestore rejects `undefined` values — replace any with null before writing.
   const sanitised = JSON.parse(JSON.stringify({ ...order, id, createdAt: new Date().toISOString() },
@@ -59,32 +60,15 @@ export async function submitWebOrder(order: Record<string, unknown>): Promise<st
   return id;
 }
 
-/** Query all website orders for a given email address. */
-export async function fetchOrdersByEmail(email: string): Promise<Record<string, unknown>[]> {
-  try {
-    const q = query(
-      collection(db, 'website-orders'),
-      where('customerEmail', '==', email.toLowerCase().trim()),
-      orderBy('createdAt', 'desc'),
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as Record<string, unknown>);
-  } catch (e) {
-    console.warn('[firestore] fetchOrdersByEmail error', e);
-    return [];
-  }
-}
-
 /** Query all website orders for a given Firebase Auth user ID. */
 export async function fetchOrdersByUserId(uid: string): Promise<Record<string, unknown>[]> {
   try {
-    const q = query(
-      collection(db, 'website-orders'),
-      where('userId', '==', uid),
-      orderBy('createdAt', 'desc'),
-    );
+    // Single-field filter + client-side sort (where+orderBy would need a composite index).
+    const q = query(collection(db, 'website-orders'), where('userId', '==', uid));
     const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as Record<string, unknown>);
+    return snap.docs
+      .map((d) => d.data() as Record<string, unknown>)
+      .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
   } catch (e) {
     console.warn('[firestore] fetchOrdersByUserId error', e);
     return [];

@@ -8,6 +8,7 @@ import { Wifi, Coffee, Wind, BedDouble, ArrowRight, Loader2, X, Minus, Plus, Cal
 import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
+import { useAvailability, availabilityUnknownLabel } from '@/hooks/useAvailability';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import type { Product, Stay, RoomSeason } from '@/types';
@@ -115,7 +116,7 @@ export default function RoomsPage() {
     'products',
     FALLBACK_ROOMS,
   );
-  const { data: stays } = useFirestoreSlice<Stay[]>('stays', []);
+  const { stays, status: availStatus } = useAvailability() as unknown as { stays: Stay[]; status: import('@/hooks/useAvailability').AvailabilityStatus };
   const pageContent = usePageContent<{ hero?: { badge?: string; title?: string; subtitle?: string }; features?: string[] }>('rooms');
   const [roomImages, setRoomImages] = useState<Record<string, string>>({});
 
@@ -249,7 +250,14 @@ export default function RoomsPage() {
                         </span>
                       </div>
                     )}
-                    {!isBlocked && availableFrom && (
+                    {!isBlocked && availStatus !== 'ok' && (
+                      <div className="absolute top-3 left-3">
+                        <span className="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-ink-muted text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm">
+                          {availabilityUnknownLabel(availStatus)}
+                        </span>
+                      </div>
+                    )}
+                    {!isBlocked && availStatus === 'ok' && availableFrom && (
                       <div className="absolute top-3 left-3">
                         <span className="inline-flex items-center gap-1.5 bg-amber-500/90 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm">
                           <Ban className="w-3 h-3" />
