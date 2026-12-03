@@ -8,6 +8,7 @@ import { Wifi, Coffee, Wind, BedDouble, ArrowRight, Loader2, X, Minus, Plus, Cal
 import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
+import { useAvailability } from '@/hooks/useAvailability';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import type { Product, Stay, RoomSeason } from '@/types';
@@ -115,7 +116,7 @@ export default function RoomsPage() {
     'products',
     FALLBACK_ROOMS,
   );
-  const { data: stays } = useFirestoreSlice<Stay[]>('stays', []);
+  const { stays } = useAvailability() as unknown as { stays: Stay[] };
   const pageContent = usePageContent<{ hero?: { badge?: string; title?: string; subtitle?: string }; features?: string[] }>('rooms');
   const [roomImages, setRoomImages] = useState<Record<string, string>>({});
 

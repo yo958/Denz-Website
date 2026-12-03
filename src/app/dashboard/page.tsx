@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Loader2, ArrowRight, Clock, CheckCircle2, ChefHat, Package, XCircle, CheckCheck, LogOut, ClipboardList, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { fetchOrdersByEmail } from '@/lib/firestore';
+import { fetchOrdersByUserId } from '@/lib/firestore';
 import { useAuth } from '@/hooks/useAuth';
 import { AuthModal } from '@/components/auth/AuthModal';
 import Link from 'next/link';
@@ -173,9 +173,11 @@ export default function DashboardPage() {
 
   // Auto-fetch orders when signed in
   useEffect(() => {
-    if (!user?.email) { setOrders([]); return; }
+    if (!user) { setOrders([]); return; }
     setLoading(true);
-    fetchOrdersByEmail(user.email)
+    // Orders are listed by the signed-in uid (Firestore rules only allow a
+    // customer to list orders tagged with their own userId).
+    fetchOrdersByUserId(user.uid)
       .then(results => setOrders(results as unknown as Order[]))
       .finally(() => setLoading(false));
   }, [user]);

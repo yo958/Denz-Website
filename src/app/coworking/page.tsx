@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
+import { useAvailability } from '@/hooks/useAvailability';
 import { useVenueSettings } from '@/hooks/useVenueSettings';
 import { usePageContent } from '@/hooks/usePageContent';
 import type { CoworkSpace, CoworkSpaceRate, CoworkRatePeriod, DayOfWeek, Equipment, EquipmentTier } from '@/types';
@@ -318,7 +319,7 @@ export default function CoworkingPage() {
     FALLBACK_SPACES,
   );
   const { data: rawEquipment } = useFirestoreSlice<Equipment[]>('equipment', FALLBACK_EQUIPMENT);
-  const { data: bookingTabs } = useFirestoreSlice<BookingTab[]>('tabs', []);
+  const { tabs: bookingTabs } = useAvailability() as { tabs: BookingTab[] };
   const venueSettings = useVenueSettings();
   const pageContent = usePageContent<{
     hero?: { badge?: string; title?: string; subtitle?: string };

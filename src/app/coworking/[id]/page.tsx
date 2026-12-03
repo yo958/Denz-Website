@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
+import { useAvailability } from '@/hooks/useAvailability';
 import { useVenueSettings } from '@/hooks/useVenueSettings';
 import type { CoworkSpace, CoworkRatePeriod, CoworkSpaceRate, DayOfWeek, EquipmentTier } from '@/types';
 import { toSlug } from '@/lib/slug';
@@ -219,7 +220,7 @@ export default function CoworkDetailPage() {
   const router = useRouter();
 
   const { data: spaces, loading, fromFirestore } = useFirestoreSlice<CoworkSpace[]>('spaces', FALLBACK_SPACES);
-  const { data: tabs } = useFirestoreSlice<DeskTab[]>('tabs', []);
+  const { tabs } = useAvailability() as { tabs: DeskTab[] };
   const displaySpaces = spaces.length > 0 ? spaces : FALLBACK_SPACES;
   const space = displaySpaces.find((s) => toSlug(s.name) === id && !s.archived);
 

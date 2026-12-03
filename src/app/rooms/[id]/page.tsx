@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
+import { useAvailability } from '@/hooks/useAvailability';
 import { toSlug } from '@/lib/slug';
 import type { Product, Stay, RoomSeason } from '@/types';
 
@@ -113,7 +114,7 @@ export default function RoomDetailPage() {
   const router = useRouter();
 
   const { data: allProducts, loading } = useFirestoreSlice<Product[]>('products', FALLBACK_ROOMS);
-  const { data: stays } = useFirestoreSlice<Stay[]>('stays', []);
+  const { stays } = useAvailability() as unknown as { stays: Stay[] };
 
   const rooms = allProducts.filter((p) => p.category === 'rooms' && !p.archived);
   const displayRooms = rooms.length > 0 ? rooms : FALLBACK_ROOMS;

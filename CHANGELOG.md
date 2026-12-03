@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0] - 2026-12-03
+### Security
+- **Availability no longer reads the raw POS `tabs` / `stays` slices in the browser** (they hold customer names and guest phones, and the new Firestore rules block them). New server route `GET /api/availability` (Admin SDK) returns a PII-free projection (`src/lib/availability.ts`); coworking and rooms pages use `useAvailability()` (polls every 30s and on focus).
+- **My Orders lists by `userId`, not email** (unverified emails let anyone sign up as someone else). Matches the new rule that a customer can only list orders tagged with their own uid. Single-field query + client-side sort (no composite index). Removed `fetchOrdersByEmail`.
+### Added
+- `tests/availability.test.mjs` — asserts the availability payload contains no name, phone, email or other customer fields (`npm test`).
+
 ## [0.5.63] - 2026-06-03
 ### Fixed
 - JSON-LD `openingHoursSpecification` in root layout now reads dynamically from POS settings slice in Firestore instead of being hardcoded
