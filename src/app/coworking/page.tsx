@@ -546,8 +546,8 @@ export default function CoworkingPage() {
                       </span>
                     ) : null}
                     {availStatus !== 'ok' ? (
-                      <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full mb-3 bg-black/5 text-current opacity-70">
-                        {availabilityUnknownLabel(availStatus)}
+                      <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full mb-3 ${isPrivateOffice || isHighlighted ? 'bg-white/20 text-white' : 'bg-surface-muted text-ink-muted'}`}>
+                        {availabilityUnknownLabel(availStatus, true)}
                       </span>
                     ) : (() => {
                       const slots = space.capacity ?? 1;

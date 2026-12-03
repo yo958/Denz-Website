@@ -4,7 +4,9 @@
 ### Security
 - **Availability no longer reads the raw POS `tabs` / `stays` slices in the browser** (they hold customer names and guest phones, and the new Firestore rules block them). New server route `GET /api/availability` (Admin SDK) returns a PII-free projection (`src/lib/availability.ts`); coworking and rooms pages use `useAvailability()` (polls every 30s and on focus).
 - **Availability fails closed**: until `/api/availability` has loaded (or if it fails for > 3 min) pages show "Checking availability…" / "Availability unknown — please call us" instead of free/full, and the booking picker doesn't infer dates from unknown data.
+- Coworking cards use a short "Checking…" / "Call to confirm" badge (the long text overlapped "More info" and was unreadable on the red card).
 - Desk `label` is only exposed when it equals an active space name.
+- `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=1` (local dev only) points the client at the emulators under a `demo-` project id.
 - Order ids use `crypto.randomUUID()` (`wo_<uuid>`) — the order status page is readable by id.
 - **My Orders lists by `userId`, not email** (unverified emails let anyone sign up as someone else). Matches the new rule that a customer can only list orders tagged with their own uid. Single-field query + client-side sort (no composite index). Removed `fetchOrdersByEmail`.
 ### Added

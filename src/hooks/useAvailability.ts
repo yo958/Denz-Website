@@ -55,7 +55,8 @@ export function useAvailability(): {
   return { tabs: data?.tabs ?? [], stays: data?.stays ?? [], status, loading: status === 'loading' };
 }
 
-/** Text to show instead of free/full while availability isn't known. */
-export function availabilityUnknownLabel(status: AvailabilityStatus): string {
-  return status === 'loading' ? 'Checking availability…' : 'Availability unknown — please call us';
+/** Text to show instead of free/full while availability isn't known (`short` for small card badges). */
+export function availabilityUnknownLabel(status: AvailabilityStatus, short = false): string {
+  if (status === 'loading') return short ? 'Checking…' : 'Checking availability…';
+  return short ? 'Call to confirm' : 'Availability unknown — please call us';
 }
