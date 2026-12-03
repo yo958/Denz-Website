@@ -17,7 +17,7 @@ export interface PublicDeskItem {
 export interface PublicTab {
   id: string;
   type: string;
-  /** Desk tabs only: the SPACE name (set at check-in). Empty for other tab types. */
+  /** Desk tabs only, and only when it equals an active space name. Otherwise empty. */
   label: string;
   status: string;
   openedAt: string | null;
@@ -56,7 +56,21 @@ export function toIso(v: unknown): string | null {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-export function toPublicTabs(raw: unknown): PublicTab[] {
+/** Names of non-archived spaces from the raw POS `spaces` slice. */
+export function activeSpaceNames(rawSpaces: unknown): Set<string> {
+  const out = new Set<string>();
+  if (!Array.isArray(rawSpaces)) return out;
+  for (const sp of rawSpaces as Raw[]) {
+    if (sp && typeof sp === 'object' && !sp.archived && typeof sp.name === 'string' && sp.name) out.add(sp.name);
+  }
+  return out;
+}
+
+/**
+ * @param spaceNames active space names — a desk tab's `label` is only emitted
+ *   when it matches one exactly (staff can type anything into a label).
+ */
+export function toPublicTabs(raw: unknown, spaceNames: Set<string>): PublicTab[] {
   if (!Array.isArray(raw)) return [];
   const out: PublicTab[] = [];
   for (const t of raw as Raw[]) {
@@ -75,7 +89,7 @@ export function toPublicTabs(raw: unknown): PublicTab[] {
     out.push({
       id: str(t.id),
       type: str(t.type),
-      label: isDesk ? str(t.label) : '',
+      label: isDesk && spaceNames.has(str(t.label)) ? str(t.label) : '',
       status: str(t.status),
       openedAt: toIso(t.openedAt),
       bookingEndsAt: toIso(t.bookingEndsAt),
@@ -98,4 +112,25 @@ export function toPublicStays(raw: unknown): PublicStay[] {
       checkOutAt: toIso(s.checkOutAt),
       nights: typeof s.nights === 'number' ? s.nights : null,
     }));
+}
+
+// ── Fail-closed status (used by useAvailability) ────────────────────────────
+export type AvailabilityStatus = 'loading' | 'ok' | 'error';
+/** How long a last good result may be shown while polls fail. */
+export const STALE_OK_MS = 3 * 60_000;
+
+/**
+ * Status after a poll. Never 'ok' without a successful load; a failure before
+ * any success → 'error'; a failure after one keeps 'ok' only within STALE_OK_MS.
+ */
+export function statusAfterPoll(pollOk: boolean, lastOkAt: number | null, now: number): AvailabilityStatus {
+  if (pollOk) return 'ok';
+  if (lastOkAt !== null && now - lastOkAt <= STALE_OK_MS) return 'ok';
+  return 'error';
+}
+
+/** Validates a /api/availability response body. */
+export function isAvailabilityPayload(v: unknown): v is PublicAvailability {
+  return !!v && typeof v === 'object'
+    && Array.isArray((v as Raw).tabs) && Array.isArray((v as Raw).stays);
 }

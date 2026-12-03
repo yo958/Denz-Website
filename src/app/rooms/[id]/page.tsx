@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
-import { useAvailability } from '@/hooks/useAvailability';
+import { useAvailability, availabilityUnknownLabel } from '@/hooks/useAvailability';
 import { toSlug } from '@/lib/slug';
 import type { Product, Stay, RoomSeason } from '@/types';
 
@@ -114,7 +114,7 @@ export default function RoomDetailPage() {
   const router = useRouter();
 
   const { data: allProducts, loading } = useFirestoreSlice<Product[]>('products', FALLBACK_ROOMS);
-  const { stays } = useAvailability() as unknown as { stays: Stay[] };
+  const { stays, status: availStatus } = useAvailability() as unknown as { stays: Stay[]; status: import('@/hooks/useAvailability').AvailabilityStatus };
 
   const rooms = allProducts.filter((p) => p.category === 'rooms' && !p.archived);
   const displayRooms = rooms.length > 0 ? rooms : FALLBACK_ROOMS;
@@ -295,7 +295,14 @@ export default function RoomDetailPage() {
               </span>
             </div>
           )}
-          {!isBlocked && availableFrom && (
+          {!isBlocked && availStatus !== 'ok' && (
+            <div className="absolute bottom-4 left-4 z-10">
+              <span className="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-ink-muted text-xs font-semibold px-3 py-1.5 rounded-full shadow">
+                {availabilityUnknownLabel(availStatus)}
+              </span>
+            </div>
+          )}
+          {!isBlocked && availStatus === 'ok' && availableFrom && (
             <div className="absolute bottom-4 left-4 z-10">
               <span className="inline-flex items-center gap-1.5 bg-amber-500/90 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow">
                 <Ban className="w-3 h-3" />
@@ -373,7 +380,12 @@ export default function RoomDetailPage() {
                 </button>
               )}
 
-              {!isBlocked && availableFrom && (
+              {!isBlocked && availStatus !== 'ok' && (
+                <p className="text-xs text-ink-muted text-center mt-3">
+                  {availabilityUnknownLabel(availStatus)} — we&apos;ll confirm your dates before you pay.
+                </p>
+              )}
+              {!isBlocked && availStatus === 'ok' && availableFrom && (
                 <p className="text-xs text-amber-600 text-center mt-3">
                   Next available: <strong>{formatBookingDate(availableFrom)}</strong>
                 </p>

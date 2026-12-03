@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { toPublicStays, toPublicTabs, type PublicAvailability } from '@/lib/availability';
+import { activeSpaceNames, toPublicStays, toPublicTabs, type PublicAvailability } from '@/lib/availability';
 
 // Public, PII-free desk + room availability (see src/lib/availability.ts).
 export const dynamic = 'force-dynamic';
 
-async function readSlice(name: 'tabs' | 'stays'): Promise<unknown> {
+async function readSlice(name: 'tabs' | 'stays' | 'spaces'): Promise<unknown> {
   const snap = await getAdminDb().doc(`stores/default/slices/${name}`).get();
   if (!snap.exists) return [];
   const serialized = snap.data()?.serialized;
@@ -17,9 +17,9 @@ export async function GET() {
     return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   }
   try {
-    const [tabs, stays] = await Promise.all([readSlice('tabs'), readSlice('stays')]);
+    const [tabs, stays, spaces] = await Promise.all([readSlice('tabs'), readSlice('stays'), readSlice('spaces')]);
     const body: PublicAvailability = {
-      tabs: toPublicTabs(tabs),
+      tabs: toPublicTabs(tabs, activeSpaceNames(spaces)),
       stays: toPublicStays(stays),
       generatedAt: new Date().toISOString(),
     };

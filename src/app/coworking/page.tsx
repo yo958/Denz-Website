@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
-import { useAvailability } from '@/hooks/useAvailability';
+import { useAvailability, availabilityUnknownLabel } from '@/hooks/useAvailability';
 import { useVenueSettings } from '@/hooks/useVenueSettings';
 import { usePageContent } from '@/hooks/usePageContent';
 import type { CoworkSpace, CoworkSpaceRate, CoworkRatePeriod, DayOfWeek, Equipment, EquipmentTier } from '@/types';
@@ -319,7 +319,7 @@ export default function CoworkingPage() {
     FALLBACK_SPACES,
   );
   const { data: rawEquipment } = useFirestoreSlice<Equipment[]>('equipment', FALLBACK_EQUIPMENT);
-  const { tabs: bookingTabs } = useAvailability() as { tabs: BookingTab[] };
+  const { tabs: bookingTabs, status: availStatus } = useAvailability() as { tabs: BookingTab[]; status: import('@/hooks/useAvailability').AvailabilityStatus };
   const venueSettings = useVenueSettings();
   const pageContent = usePageContent<{
     hero?: { badge?: string; title?: string; subtitle?: string };
@@ -374,7 +374,7 @@ export default function CoworkingPage() {
     const today = new Date();
     const todayStr = toDateValue(today);
     let defaultDate = todayStr;
-    if (spaceId && spaceName && spacePeriod) {
+    if (availStatus === 'ok' && spaceId && spaceName && spacePeriod) {
       const slots = activeSpaces.find(s => s.id === spaceId)?.capacity ?? 1;
       const booked = countActiveForSpace(bookingTabs, activeSpaces, spaceId, spaceName, spacePeriod);
       if (booked >= slots) {
@@ -545,7 +545,11 @@ export default function CoworkingPage() {
                         Most popular
                       </span>
                     ) : null}
-                    {(() => {
+                    {availStatus !== 'ok' ? (
+                      <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full mb-3 bg-black/5 text-current opacity-70">
+                        {availabilityUnknownLabel(availStatus)}
+                      </span>
+                    ) : (() => {
                       const slots = space.capacity ?? 1;
                       const booked = countActiveForSpace(bookingTabs, activeSpaces, space.id, space.name, validPeriod);
                       const available = Math.max(0, slots - booked);

@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Calendar, formatBookingDate } from '@/components/ui/Calendar';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { useFirestoreSlice } from '@/hooks/useFirestoreSlice';
-import { useAvailability } from '@/hooks/useAvailability';
+import { useAvailability, availabilityUnknownLabel } from '@/hooks/useAvailability';
 import { useVenueSettings } from '@/hooks/useVenueSettings';
 import type { CoworkSpace, CoworkRatePeriod, CoworkSpaceRate, DayOfWeek, EquipmentTier } from '@/types';
 import { toSlug } from '@/lib/slug';
@@ -220,7 +220,7 @@ export default function CoworkDetailPage() {
   const router = useRouter();
 
   const { data: spaces, loading, fromFirestore } = useFirestoreSlice<CoworkSpace[]>('spaces', FALLBACK_SPACES);
-  const { tabs } = useAvailability() as { tabs: DeskTab[] };
+  const { tabs, status: availStatus } = useAvailability() as { tabs: DeskTab[]; status: import('@/hooks/useAvailability').AvailabilityStatus };
   const displaySpaces = spaces.length > 0 ? spaces : FALLBACK_SPACES;
   const space = displaySpaces.find((s) => toSlug(s.name) === id && !s.archived);
 
@@ -441,11 +441,15 @@ export default function CoworkDetailPage() {
                   <div className="flex items-center justify-between mb-2.5">
                     <p className="text-xs font-medium text-ink-muted uppercase tracking-wide">Walk-in rate</p>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                      desksAvailable > 0
+                      availStatus !== 'ok'
+                        ? 'bg-surface-muted text-ink-muted'
+                        : desksAvailable > 0
                         ? 'bg-green-50 text-green-700'
                         : 'bg-amber-50 text-amber-700'
                     }`}>
-                      {desksAvailable > 0
+                      {availStatus !== 'ok'
+                        ? availabilityUnknownLabel(availStatus)
+                        : desksAvailable > 0
                         ? `${desksAvailable} of ${capacity} spot${capacity === 1 ? '' : 's'} available`
                         : 'Currently occupied'}
                     </span>
@@ -457,7 +461,9 @@ export default function CoworkDetailPage() {
                     </div>
                   ))}
                   <p className="text-xs text-ink-muted mt-2">
-                    {desksAvailable > 0
+                    {availStatus !== 'ok'
+                      ? 'Call or message us to check today’s availability'
+                      : desksAvailable > 0
                       ? 'Drop in anytime · first come, first served'
                       : 'Walk-in full · book a dedicated desk to secure your spot'}
                   </p>
@@ -468,11 +474,15 @@ export default function CoworkDetailPage() {
               {walkInInfoRates.length === 0 && (
                 <div className="flex justify-end mb-3">
                   <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                    desksAvailable > 0
+                    availStatus !== 'ok'
+                      ? 'bg-surface-muted text-ink-muted'
+                      : desksAvailable > 0
                       ? 'bg-green-50 text-green-700'
                       : 'bg-amber-50 text-amber-700'
                   }`}>
-                    {desksAvailable > 0
+                    {availStatus !== 'ok'
+                      ? availabilityUnknownLabel(availStatus)
+                      : desksAvailable > 0
                       ? `${desksAvailable} of ${capacity} spot${capacity === 1 ? '' : 's'} available`
                       : 'Currently occupied'}
                   </span>

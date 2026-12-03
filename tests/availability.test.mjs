@@ -2,7 +2,9 @@
 //   node --test tests/availability.test.mjs        (Node ≥ 23.6: imports .ts directly)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toPublicTabs, toPublicStays } from '../src/lib/availability.ts';
+import { toPublicTabs, toPublicStays, activeSpaceNames, statusAfterPoll, isAvailabilityPayload, STALE_OK_MS } from '../src/lib/availability.ts';
+
+const SPACES = activeSpaceNames([{ id: 's1', name: 'Hot Desk 1' }, { id: 's2', name: 'Office' }, { id: 's3', name: 'Old Desk', archived: true }]);
 
 const PII = ['Alice Smith', '+66 81 234 5678', 'alice@example.com', 'Bob Jones', 'bob@example.com',
   '+44 7700 900123', 'Room for Bob', 'allergic to nuts', 'cust_123', 'Table 4 - Alice'];
@@ -48,7 +50,7 @@ function walk(v, path, visit) {
 }
 
 test('availability payload has no name, phone, email or other customer fields', () => {
-  const payload = { tabs: toPublicTabs(rawTabs), stays: toPublicStays(rawStays) };
+  const payload = { tabs: toPublicTabs(rawTabs, SPACES), stays: toPublicStays(rawStays) };
   walk(payload, '$', (v, path) => {
     const key = path.split('.').pop().replace(/\[\d+\]$/, '');
     // The only `name` allowed is the catalogue desk product (e.g. "Hot Desk 1 — Daily").
@@ -60,12 +62,12 @@ test('availability payload has no name, phone, email or other customer fields', 
 });
 
 test('desk product names are catalogue names only', () => {
-  const names = toPublicTabs(rawTabs).flatMap(t => t.items.map(i => i.product.name));
+  const names = toPublicTabs(rawTabs, SPACES).flatMap(t => t.items.map(i => i.product.name));
   assert.deepEqual(names, ['Hot Desk 1 — Daily', 'Office — Weekly']);
 });
 
 test('keeps exactly what the availability logic needs', () => {
-  const tabs = toPublicTabs(rawTabs);
+  const tabs = toPublicTabs(rawTabs, SPACES);
   assert.deepEqual(tabs.map(t => t.id), ['tab_1', 'tab_3']); // café-only + deleted tabs dropped
   assert.deepEqual(tabs[0], {
     id: 'tab_1', type: 'desk', label: 'Hot Desk 1', status: 'open',
@@ -76,4 +78,24 @@ test('keeps exactly what the availability logic needs', () => {
   assert.deepEqual(toPublicStays(rawStays), [
     { id: 'stay_1', roomId: 'room1', status: 'active', checkInAt: '2026-12-01T07:00:00.000Z', checkOutAt: null, nights: 3 },
   ]);
+});
+
+test('desk label only emitted when it is an active space name', () => {
+  const tabs = toPublicTabs([
+    { id: 'a', type: 'desk', label: 'Hot Desk 1', status: 'open', items: [] },
+    { id: 'b', type: 'desk', label: 'Alice Smith desk', status: 'open', items: [] }, // free text typed by staff
+    { id: 'c', type: 'desk', label: 'Old Desk', status: 'open', items: [] },          // archived space
+  ], SPACES);
+  assert.deepEqual(tabs.map(t => t.label), ['Hot Desk 1', '', '']);
+});
+
+test('availability fails closed: never "ok" (free/full) without a good load', () => {
+  const now = 1_000_000_000;
+  assert.equal(statusAfterPoll(false, null, now), 'error');                    // first poll failed
+  assert.equal(statusAfterPoll(true, null, now), 'ok');
+  assert.equal(statusAfterPoll(false, now - 60_000, now), 'ok');               // brief blip keeps last good data
+  assert.equal(statusAfterPoll(false, now - STALE_OK_MS - 1, now), 'error');   // stale → unknown
+  assert.equal(isAvailabilityPayload({ error: 'not_configured' }), false);     // 503 body
+  assert.equal(isAvailabilityPayload({ tabs: [], stays: [] }), true);
+  assert.equal(isAvailabilityPayload(null), false);
 });

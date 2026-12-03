@@ -50,7 +50,8 @@ export function watchSlice<T>(
 
 /** Write a website order to the website-orders collection. */
 export async function submitWebOrder(order: Record<string, unknown>): Promise<string> {
-  const id = `wo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  // Unguessable id: /order/[id] is readable by anyone holding it (Firestore `get` rule).
+  const id = `wo_${crypto.randomUUID()}`;
   const ref = doc(collection(db, 'website-orders'), id);
   // Firestore rejects `undefined` values — replace any with null before writing.
   const sanitised = JSON.parse(JSON.stringify({ ...order, id, createdAt: new Date().toISOString() },
